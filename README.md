@@ -93,4 +93,4 @@ Day 1 Completed ✅
 
 **Muskan**
 
-Computer Science Engineering Student passionate about Artificial Intelligence and Aircraft Design.
+Computer Science Engineering Student passionate about Artificial Intelligence and Aircraft Design. 
