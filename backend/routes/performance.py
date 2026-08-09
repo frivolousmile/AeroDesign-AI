@@ -311,3 +311,122 @@ def drag():
         "drag": round(result, 2),
         "unit": "N"
     })
+
+# ------------ COMPLETE AIRCRAFT PERFORMANCE API ------------
+
+@performance_bp.route("/aircraft-performance", methods=["POST"])
+def aircraft_performance():
+
+    data = request.get_json()
+
+    if data is None:
+        return jsonify({
+            "error": "No JSON data received."
+        }), 400
+
+    required_fields = [
+        "mtow",
+        "wing_area",
+        "wingspan",
+        "thrust",
+        "mass",
+        "air_density",
+        "velocity",
+        "lift_coefficient",
+        "drag_coefficient",
+        "cl_max"
+    ]
+
+    for field in required_fields:
+        if field not in data:
+            return jsonify({
+                "error": f"'{field}' is required."
+            }), 400
+
+    try:
+        mtow = float(data["mtow"])
+        wing_area = float(data["wing_area"])
+        wingspan = float(data["wingspan"])
+        thrust = float(data["thrust"])
+        mass = float(data["mass"])
+        air_density = float(data["air_density"])
+        velocity = float(data["velocity"])
+        lift_coefficient = float(data["lift_coefficient"])
+        drag_coefficient = float(data["drag_coefficient"])
+        cl_max = float(data["cl_max"])
+
+        # Calculate wing loading
+        wing_loading = calculate_wing_loading(
+            mtow,
+            wing_area
+        )
+
+        # Calculate aspect ratio
+        aspect_ratio = calculate_aspect_ratio(
+            wingspan,
+            wing_area
+        )
+
+        # Calculate thrust-to-weight ratio
+        thrust_to_weight = calculate_thrust_to_weight_ratio(
+            thrust,
+            mass
+        )
+
+        # Calculate lift
+        lift = calculate_lift(
+            air_density,
+            velocity,
+            wing_area,
+            lift_coefficient
+        )
+
+        # Calculate drag
+        drag = calculate_drag(
+            air_density,
+            velocity,
+            wing_area,
+            drag_coefficient
+        )
+
+        # Calculate stall speed
+        stall_speed = calculate_stall_speed(
+            mass,
+            air_density,
+            wing_area,
+            cl_max
+        )
+
+        # Calculate rate of climb
+        rate_of_climb = calculate_rate_of_climb(
+            thrust,
+            drag,
+            velocity,
+            mass
+        )
+
+    except (ValueError, TypeError) as e:
+        return jsonify({
+            "error": str(e)
+        }), 400
+
+    return jsonify({
+        "performance": {
+            "wing_loading": round(wing_loading, 2),
+            "aspect_ratio": round(aspect_ratio, 2),
+            "thrust_to_weight_ratio": round(thrust_to_weight, 2),
+            "lift": round(lift, 2),
+            "drag": round(drag, 2),
+            "stall_speed": round(stall_speed, 2),
+            "rate_of_climb": round(rate_of_climb, 2)
+        },
+        "units": {
+            "wing_loading": "kg/m²",
+            "aspect_ratio": "dimensionless",
+            "thrust_to_weight_ratio": "dimensionless",
+            "lift": "N",
+            "drag": "N",
+            "stall_speed": "m/s",
+            "rate_of_climb": "m/s"
+        }
+    }), 200
