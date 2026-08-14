@@ -1,5 +1,5 @@
-from flask import Flask
-
+from flask import Flask, request, jsonify
+from flask_cors import CORS
 from models.aircraft import db
 
 from routes.performance import performance_bp
@@ -8,7 +8,7 @@ from routes.aircraft import aircraft_bp
 
 # Create Flask application
 app = Flask(__name__)
-
+CORS(app, origins=["http://localhost:5173"])
 
 # ---------------- DATABASE CONFIGURATION ----------------
 

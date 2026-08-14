@@ -7,7 +7,9 @@ from calculations.lift import calculate_lift
 from calculations.stall_speed import calculate_stall_speed
 from calculations.rate_of_climb import calculate_rate_of_climb
 from calculations.drag import calculate_drag
-
+from geometry.wing import calculate_wing_geometry
+from geometry.fuselage import calculate_fuselage_geometry
+from geometry.tail import calculate_tail_geometry
 
 # Create Blueprint
 performance_bp = Blueprint(
@@ -430,3 +432,143 @@ def aircraft_performance():
             "rate_of_climb": "m/s"
         }
     }), 200
+
+# ------------ COMPLETE AIRCRAFT DESIGN API ------------
+
+
+@performance_bp.route("/design-aircraft", methods=["POST"])
+def design_aircraft():
+    try:
+        data = request.get_json()
+
+        if data is None:
+            return jsonify({
+                "error": "No JSON data received."
+            }), 400
+
+        required_fields = [
+            "mtow",
+            "wing_area",
+            "wingspan",
+            "air_density",
+            "velocity",
+            "lift_coefficient",
+            "cl_max",
+            "drag_coefficient",
+            "thrust"
+        ]
+
+        for field in required_fields:
+            if field not in data:
+                return jsonify({
+                    "error": f"'{field}' is required."
+                }), 400
+
+        # --------------------------------
+        # Get input values
+        # --------------------------------
+
+        mtow = data["mtow"]
+        wing_area = data["wing_area"]
+        wingspan = data["wingspan"]
+        air_density = data["air_density"]
+        velocity = data["velocity"]
+        lift_coefficient = data["lift_coefficient"]
+        cl_max = data["cl_max"]
+        drag_coefficient = data["drag_coefficient"]
+        thrust = data["thrust"]
+
+        # --------------------------------
+        # Performance calculations
+        # --------------------------------
+
+        wing_loading = calculate_wing_loading(
+            mtow,
+            wing_area
+        )
+
+        aspect_ratio = calculate_aspect_ratio(
+            wingspan,
+            wing_area
+        )
+
+        lift = calculate_lift(
+            air_density,
+            velocity,
+            wing_area,
+            lift_coefficient
+        )
+
+        drag = calculate_drag(
+            air_density,
+            velocity,
+            wing_area,
+            drag_coefficient
+        )
+
+        stall_speed = calculate_stall_speed(
+            mtow,
+            air_density,
+            wing_area,
+            cl_max
+        )
+
+        rate_of_climb = calculate_rate_of_climb(
+            thrust,
+            drag,
+            velocity,
+            mtow
+        )
+
+        thrust_to_weight = calculate_thrust_to_weight_ratio(
+            thrust,
+            mtow
+        )
+
+        # --------------------------------
+        # Aircraft geometry calculations
+        # --------------------------------
+
+        wing_geometry = calculate_wing_geometry(
+            wing_area,
+            wingspan
+        )
+
+        fuselage_geometry = calculate_fuselage_geometry(
+            wingspan
+        )
+
+        tail_geometry = calculate_tail_geometry(
+            wing_area,
+            wingspan
+        )
+
+        # --------------------------------
+        # Return complete aircraft design
+        # --------------------------------
+
+        return jsonify({
+            "performance": {
+                "wing_loading": round(wing_loading, 2),
+                "aspect_ratio": round(aspect_ratio, 2),
+                "lift": round(lift, 2),
+                "drag": round(drag, 2),
+                "stall_speed": round(stall_speed, 2),
+                "rate_of_climb": round(rate_of_climb, 2),
+                "thrust_to_weight_ratio": round(
+                    thrust_to_weight,
+                    2
+                )
+            },
+
+            "geometry": {
+                "wing": wing_geometry,
+                "fuselage": fuselage_geometry,
+                "tail": tail_geometry
+            }
+        }), 200
+
+    except Exception as e:
+        return jsonify({
+            "error": str(e)
+        }), 400
