@@ -478,6 +478,10 @@ def design_aircraft():
         drag_coefficient = data["drag_coefficient"]
         thrust = data["thrust"]
 
+        # Optional wing shape params (Phase 3)
+        taper_ratio = data.get("taper_ratio", 0.4)
+        sweep_angle_deg = data.get("sweep_angle_deg", 5.0)
+
         # --------------------------------
         # Performance calculations
         # --------------------------------
@@ -531,7 +535,9 @@ def design_aircraft():
 
         wing_geometry = calculate_wing_geometry(
             wing_area,
-            wingspan
+            wingspan,
+            taper_ratio,
+            sweep_angle_deg
         )
 
         fuselage_geometry = calculate_fuselage_geometry(

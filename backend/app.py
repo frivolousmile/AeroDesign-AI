@@ -4,6 +4,7 @@ from models.aircraft import db
 
 from routes.performance import performance_bp
 from routes.aircraft import aircraft_bp
+from routes.recommend import recommend_bp
 
 
 # Create Flask application
@@ -22,6 +23,7 @@ db.init_app(app)
 
 app.register_blueprint(performance_bp)
 app.register_blueprint(aircraft_bp)
+app.register_blueprint(recommend_bp)
 
 
 # ---------------- CREATE DATABASE ----------------
