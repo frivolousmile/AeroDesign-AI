@@ -7,6 +7,9 @@ function AircraftInput() {
   const [wingArea, setWingArea] = useState("");
   const [wingspan, setWingspan] = useState("");
 
+  const [taperRatio, setTaperRatio] = useState("0.4");
+  const [sweepAngle, setSweepAngle] = useState("5");
+
   // Flight conditions
   const [airDensity, setAirDensity] = useState("");
   const [velocity, setVelocity] = useState("");
@@ -21,9 +24,13 @@ function AircraftInput() {
 
   // Store complete aircraft design result
   const [results, setResults] = useState(null);
+  const [error, setError] = useState(null);
 
-  // Send all aircraft parameters to Flask
+  const [simulateFlight, setSimulateFlight] = useState(false);
+
   const calculateAircraft = async () => {
+    setError(null);
+
     try {
       const response = await fetch(
         "http://127.0.0.1:5000/calculate/design-aircraft",
@@ -36,6 +43,8 @@ function AircraftInput() {
             mtow: Number(mtow),
             wing_area: Number(wingArea),
             wingspan: Number(wingspan),
+            taper_ratio: Number(taperRatio),
+            sweep_angle_deg: Number(sweepAngle),
             air_density: Number(airDensity),
             velocity: Number(velocity),
             lift_coefficient: Number(liftCoefficient),
@@ -48,194 +57,249 @@ function AircraftInput() {
 
       const data = await response.json();
 
-      // Check if Flask returned an error
       if (!response.ok) {
-        console.error("Backend error:", data);
+        setError(data.error || "Something went wrong.");
         return;
       }
 
-      // Store complete response
       setResults(data);
 
-    } catch (error) {
-      console.error("Aircraft calculation error:", error);
+    } catch (err) {
+      setError("Could not reach the backend. Is Flask running?");
+      console.error(err);
     }
   };
 
   return (
     <div>
-      <h2>Aircraft Design Parameters</h2>
+      <div className="dashboard-grid">
 
-      <h3>Aircraft Parameters</h3>
+        {/* LEFT COLUMN - Design Inputs */}
+        <div className="panel">
+          <h2>Design Inputs</h2>
 
-      <label>
-        MTOW (kg)
-        <input
-          type="number"
-          placeholder="e.g. 1000"
-          value={mtow}
-          onChange={(e) => setMtow(e.target.value)}
-        />
-      </label>
+          <div className="section-label">Aircraft Parameters</div>
 
-      <br />
+          <div className="field-group">
+            <label>MTOW (kg)</label>
+            <input
+              type="number"
+              placeholder="e.g. 1000"
+              value={mtow}
+              onChange={(e) => setMtow(e.target.value)}
+            />
+          </div>
 
-      <label>
-        Wing Area (m²)
-        <input
-          type="number"
-          placeholder="e.g. 15"
-          value={wingArea}
-          onChange={(e) => setWingArea(e.target.value)}
-        />
-      </label>
+          <div className="field-group">
+            <label>Wing Area (m²)</label>
+            <input
+              type="number"
+              placeholder="e.g. 15"
+              value={wingArea}
+              onChange={(e) => setWingArea(e.target.value)}
+            />
+          </div>
 
-      <br />
+          <div className="field-group">
+            <label>Wingspan (m)</label>
+            <input
+              type="number"
+              placeholder="e.g. 12"
+              value={wingspan}
+              onChange={(e) => setWingspan(e.target.value)}
+            />
+          </div>
 
-      <label>
-        Wingspan (m)
-        <input
-          type="number"
-          placeholder="e.g. 12"
-          value={wingspan}
-          onChange={(e) => setWingspan(e.target.value)}
-        />
-      </label>
+          <div className="field-group">
+            <label>Taper Ratio (tip / root chord)</label>
+            <input
+              type="number"
+              step="0.05"
+              placeholder="e.g. 0.4"
+              value={taperRatio}
+              onChange={(e) => setTaperRatio(e.target.value)}
+            />
+          </div>
 
-      <h3>Flight Conditions</h3>
+          <div className="field-group">
+            <label>Wing Sweep Angle (deg)</label>
+            <input
+              type="number"
+              step="1"
+              placeholder="e.g. 5"
+              value={sweepAngle}
+              onChange={(e) => setSweepAngle(e.target.value)}
+            />
+          </div>
 
-      <label>
-        Air Density (kg/m³)
-        <input
-          type="number"
-          placeholder="e.g. 1.225"
-          value={airDensity}
-          onChange={(e) => setAirDensity(e.target.value)}
-        />
-      </label>
+          <div className="section-label">Flight Conditions</div>
 
-      <br />
+          <div className="field-group">
+            <label>Air Density (kg/m³)</label>
+            <input
+              type="number"
+              placeholder="e.g. 1.225"
+              value={airDensity}
+              onChange={(e) => setAirDensity(e.target.value)}
+            />
+          </div>
 
-      <label>
-        Velocity (m/s)
-        <input
-          type="number"
-          placeholder="e.g. 40"
-          value={velocity}
-          onChange={(e) => setVelocity(e.target.value)}
-        />
-      </label>
+          <div className="field-group">
+            <label>Velocity (m/s)</label>
+            <input
+              type="number"
+              placeholder="e.g. 40"
+              value={velocity}
+              onChange={(e) => setVelocity(e.target.value)}
+            />
+          </div>
 
-      <h3>Aerodynamic Parameters</h3>
+          <div className="section-label">Aerodynamic Parameters</div>
 
-      <label>
-        Lift Coefficient (CL)
-        <input
-          type="number"
-          step="0.01"
-          placeholder="e.g. 0.8"
-          value={liftCoefficient}
-          onChange={(e) => setLiftCoefficient(e.target.value)}
-        />
-      </label>
+          <div className="field-group">
+            <label>Lift Coefficient (CL)</label>
+            <input
+              type="number"
+              step="0.01"
+              placeholder="e.g. 0.8"
+              value={liftCoefficient}
+              onChange={(e) => setLiftCoefficient(e.target.value)}
+            />
+          </div>
 
-      <br />
+          <div className="field-group">
+            <label>Maximum Lift Coefficient (CLmax)</label>
+            <input
+              type="number"
+              step="0.01"
+              placeholder="e.g. 1.5"
+              value={clMax}
+              onChange={(e) => setClMax(e.target.value)}
+            />
+          </div>
 
-      <label>
-        Maximum Lift Coefficient (CLmax)
-        <input
-          type="number"
-          step="0.01"
-          placeholder="e.g. 1.5"
-          value={clMax}
-          onChange={(e) => setClMax(e.target.value)}
-        />
-      </label>
+          <div className="field-group">
+            <label>Drag Coefficient (CD)</label>
+            <input
+              type="number"
+              step="0.01"
+              placeholder="e.g. 0.03"
+              value={dragCoefficient}
+              onChange={(e) => setDragCoefficient(e.target.value)}
+            />
+          </div>
 
-      <br />
+          <div className="section-label">Propulsion</div>
 
-      <label>
-        Drag Coefficient (CD)
-        <input
-          type="number"
-          step="0.01"
-          placeholder="e.g. 0.03"
-          value={dragCoefficient}
-          onChange={(e) => setDragCoefficient(e.target.value)}
-        />
-      </label>
+          <div className="field-group">
+            <label>Thrust (N)</label>
+            <input
+              type="number"
+              placeholder="e.g. 3000"
+              value={thrust}
+              onChange={(e) => setThrust(e.target.value)}
+            />
+          </div>
 
-      <h3>Propulsion</h3>
+          <button className="btn-primary" onClick={calculateAircraft}>
+            Design Aircraft
+          </button>
 
-      <label>
-        Thrust (N)
-        <input
-          type="number"
-          placeholder="e.g. 3000"
-          value={thrust}
-          onChange={(e) => setThrust(e.target.value)}
-        />
-      </label>
-
-      <br />
-      <br />
-
-      <button onClick={calculateAircraft}>
-        Design Aircraft
-      </button>
-
-      {/* Performance Results */}
-      {results && (
-        <div>
-          <h2>Performance Results</h2>
-
-          <p>
-            <strong>Wing Loading:</strong>{" "}
-            {results.performance.wing_loading} kg/m²
-          </p>
-
-          <p>
-            <strong>Aspect Ratio:</strong>{" "}
-            {results.performance.aspect_ratio}
-          </p>
-
-          <p>
-            <strong>Lift:</strong>{" "}
-            {results.performance.lift} N
-          </p>
-
-          <p>
-            <strong>Drag:</strong>{" "}
-            {results.performance.drag} N
-          </p>
-
-          <p>
-            <strong>Stall Speed:</strong>{" "}
-            {results.performance.stall_speed} m/s
-          </p>
-
-          <p>
-            <strong>Rate of Climb:</strong>{" "}
-            {results.performance.rate_of_climb} m/s
-          </p>
-
-          <p>
-            <strong>Thrust-to-Weight Ratio:</strong>{" "}
-            {results.performance.thrust_to_weight_ratio}
-          </p>
+          {error && <div className="error-banner">{error}</div>}
         </div>
-      )}
 
-      {/* 3D Aircraft */}
-      {results && results.geometry && (
-        <div>
+        {/* RIGHT COLUMN - 3D Aircraft */}
+        <div className="panel">
           <h2>3D Aircraft</h2>
 
-          <Aircraft3D
-            geometry={results.geometry}
-          />
+          {results && results.geometry ? (
+            <>
+              <button
+                className="btn-secondary"
+                onClick={() => setSimulateFlight((prev) => !prev)}
+              >
+                {simulateFlight ? "Stop Flight Simulation" : "Start Flight Simulation"}
+              </button>
+
+              <div style={{ marginTop: "12px" }}>
+                <Aircraft3D
+                  geometry={results.geometry}
+                  performance={{
+                    ...results.performance,
+                    velocity: Number(velocity)
+                  }}
+                  simulate={simulateFlight}
+                />
+              </div>
+            </>
+          ) : (
+            <p style={{ color: "var(--text)" }}>
+              Fill in the design inputs and click "Design Aircraft" to see the 3D model here.
+            </p>
+          )}
+        </div>
+
+      </div>
+
+      {/* PERFORMANCE - full width row */}
+      {results && (
+        <div className="panel">
+          <h2>Performance</h2>
+
+          <div className="stat-grid">
+            <div className="stat-card">
+              <div className="stat-label">Wing Loading</div>
+              <div className="stat-value">
+                {results.performance.wing_loading}
+                <span className="stat-unit"> kg/m²</span>
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-label">Aspect Ratio</div>
+              <div className="stat-value">{results.performance.aspect_ratio}</div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-label">Lift</div>
+              <div className="stat-value">
+                {results.performance.lift}
+                <span className="stat-unit"> N</span>
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-label">Drag</div>
+              <div className="stat-value">
+                {results.performance.drag}
+                <span className="stat-unit"> N</span>
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-label">Stall Speed</div>
+              <div className="stat-value">
+                {results.performance.stall_speed}
+                <span className="stat-unit"> m/s</span>
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-label">Rate of Climb</div>
+              <div className="stat-value">
+                {results.performance.rate_of_climb}
+                <span className="stat-unit"> m/s</span>
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-label">Thrust-to-Weight</div>
+              <div className="stat-value">{results.performance.thrust_to_weight_ratio}</div>
+            </div>
+          </div>
         </div>
       )}
+
     </div>
   );
 }
