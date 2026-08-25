@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Aircraft3D from "./Aircraft3D";
+import SavedDesigns from "./SavedDesigns";
 
 function AircraftInput() {
   // Aircraft design parameters
@@ -27,6 +28,13 @@ function AircraftInput() {
   const [error, setError] = useState(null);
 
   const [simulateFlight, setSimulateFlight] = useState(false);
+
+  // Save/Load design state
+  const [designName, setDesignName] = useState("");
+  const [designManufacturer, setDesignManufacturer] = useState("");
+  const [saveMessage, setSaveMessage] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+  const [savedListRefresh, setSavedListRefresh] = useState(0);
 
   const calculateAircraft = async () => {
     setError(null);
@@ -68,6 +76,59 @@ function AircraftInput() {
       setError("Could not reach the backend. Is Flask running?");
       console.error(err);
     }
+  };
+
+  const saveDesign = async () => {
+    setSaveMessage(null);
+    setSaveError(null);
+
+    if (!designName.trim()) {
+      setSaveError("Please enter a name for this design before saving.");
+      return;
+    }
+
+    try {
+      const response = await fetch("http://127.0.0.1:5000/aircraft", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: designName,
+          manufacturer: designManufacturer || "Unspecified",
+          mtow: Number(mtow),
+          wing_area: Number(wingArea),
+          wingspan: Number(wingspan),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setSaveError(data.error || "Could not save design.");
+        return;
+      }
+
+      setSaveMessage(`"${data.aircraft.name}" saved successfully.`);
+      setSavedListRefresh((prev) => prev + 1);
+
+    } catch (err) {
+      setSaveError("Could not reach the backend. Is Flask running?");
+      console.error(err);
+    }
+  };
+
+  // Loads a saved design's stored fields back into the form.
+  // Note: only name/manufacturer/mtow/wing_area/wingspan are persisted -
+  // flight condition and aerodynamic coefficient fields are left as-is.
+  const loadDesign = (design) => {
+    setDesignName(design.name);
+    setDesignManufacturer(design.manufacturer);
+    setMtow(String(design.mtow));
+    setWingArea(String(design.wing_area));
+    setWingspan(String(design.wingspan));
+    setSaveMessage(`Loaded "${design.name}" into the form below.`);
+    setSaveError(null);
   };
 
   return (
@@ -299,6 +360,48 @@ function AircraftInput() {
           </div>
         </div>
       )}
+
+      {/* SAVE / LOAD DESIGNS */}
+      <div className="panel">
+        {results && results.geometry && (
+          <>
+            <h2>Save This Design</h2>
+
+            <div className="field-group">
+              <label>Design Name</label>
+              <input
+                type="text"
+                placeholder="e.g. Falcon Mk1"
+                value={designName}
+                onChange={(e) => setDesignName(e.target.value)}
+              />
+            </div>
+
+            <div className="field-group">
+              <label>Manufacturer</label>
+              <input
+                type="text"
+                placeholder="e.g. AeroDesign-AI"
+                value={designManufacturer}
+                onChange={(e) => setDesignManufacturer(e.target.value)}
+              />
+            </div>
+
+            <button className="btn-primary" onClick={saveDesign}>
+              Save Design
+            </button>
+
+            {saveMessage && (
+              <p style={{ color: "var(--accent)", marginTop: "10px" }}>{saveMessage}</p>
+            )}
+            {saveError && <div className="error-banner">{saveError}</div>}
+
+            <hr style={{ margin: "20px 0", border: "none", borderTop: "1px solid var(--border)" }} />
+          </>
+        )}
+
+        <SavedDesigns onLoad={loadDesign} refreshSignal={savedListRefresh} />
+      </div>
 
     </div>
   );

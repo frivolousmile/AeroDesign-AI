@@ -29,12 +29,30 @@ function FlightPath({ children, performance }) {
     2.5
   );
 
+  // Takeoff roll: a higher stall speed means more ground run is needed
+  // to reach flying speed, but a higher thrust-to-weight ratio means the
+  // aircraft accelerates to that speed faster - so it shortens the roll.
+  const thrustToWeight = Math.max(performance.thrust_to_weight_ratio, 0.05);
+  const takeoffDuration = THREE.MathUtils.clamp(
+    (performance.stall_speed / 15) / thrustToWeight,
+    2,
+    7
+  );
+
+  // A higher thrust-to-weight ratio means more spare power for climbing,
+  // which shows up as a steeper climb-out pitch angle.
+  const climbPitchAngle = THREE.MathUtils.clamp(
+    0.15 + thrustToWeight * 0.3,
+    0.15,
+    0.55
+  );
+
   const CRUISE_ALTITUDE = 4;
   const RUNWAY_START_X = 10;
 
   // Phase durations in seconds
   const durations = {
-    takeoff: 3,
+    takeoff: takeoffDuration,
     climb: climbDuration,
     cruise: 4 / cruiseSpeedFactor,
     turn: 3,
@@ -75,10 +93,10 @@ function FlightPath({ children, performance }) {
         break;
       }
       case "climb": {
-        // Pitch nose up, gain altitude
+        // Pitch nose up, gain altitude - pitch steepness scales with T/W
         g.position.x = THREE.MathUtils.lerp(4, -2, localT);
         g.position.y = THREE.MathUtils.lerp(0, CRUISE_ALTITUDE, localT);
-        g.rotation.z = THREE.MathUtils.lerp(0, -0.25, Math.min(localT * 2, 1));
+        g.rotation.z = THREE.MathUtils.lerp(0, -climbPitchAngle, Math.min(localT * 2, 1));
         g.rotation.y = 0;
         break;
       }
@@ -86,7 +104,7 @@ function FlightPath({ children, performance }) {
         // Level flight, constant altitude
         g.position.x = THREE.MathUtils.lerp(-2, -8, localT);
         g.position.y = CRUISE_ALTITUDE;
-        g.rotation.z = THREE.MathUtils.lerp(-0.25, 0, Math.min(localT * 3, 1));
+        g.rotation.z = THREE.MathUtils.lerp(-climbPitchAngle, 0, Math.min(localT * 3, 1));
         g.rotation.y = 0;
         break;
       }
